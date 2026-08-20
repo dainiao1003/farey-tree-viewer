@@ -102,11 +102,27 @@ const branchRows=[...document.querySelectorAll('.branch-row')];
 const branchDefs=[
   {name:'红色分支',color:'#d1495b',background:'#f9e7ea',a:1,b:0,c:2,d:-1,enabled:true,showAdjacent:false,showParents:false,valid:true},
   {name:'天蓝色分支',color:'#26a7e0',background:'#e5f6fd',a:1,b:0,c:2,d:1,enabled:true,showAdjacent:false,showParents:false,valid:true},
-  {name:'紫色分支',color:'#7b2cbf',background:'#f0e4fa',a:1,b:0,c:3,d:-2,enabled:true,showAdjacent:false,showParents:false,valid:true},
-  {name:'橙色分支',color:'#e07a1f',background:'#fff0df',a:1,b:0,c:3,d:2,enabled:true,showAdjacent:false,showParents:false,valid:true},
-  {name:'绿色分支',color:'#2a9d8f',background:'#e2f5f1',a:1,b:0,c:4,d:-3,enabled:true,showAdjacent:false,showParents:false,valid:true},
-  {name:'棕色分支',color:'#9c6644',background:'#f3e9e2',a:1,b:0,c:4,d:3,enabled:true,showAdjacent:false,showParents:false,valid:true}
+  {name:'紫色分支',color:'#7b2cbf',background:'#f0e4fa',a:1,b:0,c:3,d:-1,enabled:true,showAdjacent:false,showParents:false,valid:true},
+  {name:'橙色分支',color:'#e07a1f',background:'#fff0df',a:1,b:0,c:3,d:1,enabled:true,showAdjacent:false,showParents:false,valid:true},
+  {name:'绿色分支',color:'#2a9d8f',background:'#e2f5f1',a:0,b:1,c:1,d:0,enabled:true,showAdjacent:false,showParents:false,valid:true},
+  {name:'棕色分支',color:'#9c6644',background:'#f3e9e2',a:1,b:0,c:1,d:1,enabled:true,showAdjacent:false,showParents:false,valid:true}
 ];
+function syncBranchInputsFromDefs(){
+  branchRows.forEach((row,i)=>{
+    const def=branchDefs[i];
+    row.querySelector('.branch-a').value=def.a;
+    row.querySelector('.branch-b').value=def.b;
+    row.querySelector('.branch-c').value=def.c;
+    row.querySelector('.branch-d').value=def.d;
+    row.querySelector('.branch-enabled').checked=def.enabled;
+    row.querySelector('.branch-adjacent-enabled').checked=def.showAdjacent;
+    row.querySelector('.branch-parent-enabled').checked=def.showParents;
+    row.querySelector('.branch-toggle').style.color=def.color;
+    row.querySelector('.branch-line-options').style.color=def.color;
+    row.querySelectorAll('input[type="checkbox"]').forEach(input=>{input.style.accentColor=def.color});
+  });
+}
+syncBranchInputsFromDefs();
 let branchMatches=branchDefs.map(()=>new Map());
 let W=0,H=0,dpr=1,scale=1,xRatio=1,yRatio=1,tx=0,ty=0,drag=false,lastX=0,lastY=0,moved=false,selected=byKey.get('11/21'),labelMode=0,manualFontSize=null,manualLineWidth=null;
 const margin={l:52,r:30,t:35,b:38};
