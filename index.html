@@ -1,0 +1,267 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>第 11 阶 Farey Tree 交互查看器</title>
+  <style>
+    :root{--ink:#162735;--muted:#60717e;--line:#9eb1bd;--blue:#346b8d;--red:#d1495b;--paper:#fff;--panel:#fff}
+    *{box-sizing:border-box} html,body{height:100%;margin:0;overflow:hidden;font-family:Arial,"Microsoft YaHei",sans-serif;color:var(--ink);background:var(--paper)}
+    header{height:76px;display:flex;align-items:center;gap:18px;padding:12px 18px;background:#fff;border-bottom:1px solid #dce5ea}
+    .title{min-width:330px}.title h1{font-size:19px;margin:0 0 5px}.title p{font-size:12px;color:var(--muted);margin:0}
+    .controls{display:flex;gap:8px;align-items:center;flex:1;min-width:0}.controls input{width:150px;padding:9px 11px;border:1px solid #bccbd4;border-radius:7px;font-size:14px}
+    .value-control{display:flex;align-items:center;gap:6px;padding-left:4px;font-size:12px;color:var(--muted);white-space:nowrap}.controls .value-control input{width:76px;padding:9px 8px}.compact{padding-left:9px;padding-right:9px}
+    button{padding:9px 12px;border:1px solid #bccbd4;border-radius:7px;background:#fff;color:var(--ink);cursor:pointer;white-space:nowrap;flex:0 0 auto}button:hover{background:#eef5f8}.primary{background:#315f7a;color:#fff;border-color:#315f7a}.primary:hover{background:#274e64}
+    .status{margin-left:auto;font-size:12px;color:var(--muted);white-space:nowrap}
+    main{display:grid;grid-template-columns:1fr 280px;height:calc(100% - 76px)}
+    #viewport{position:relative;min-width:0;overflow:hidden;background:#fff;cursor:grab}#viewport.dragging{cursor:grabbing}
+    canvas{position:absolute;inset:0;width:100%;height:100%}
+    aside{min-width:0;padding:18px;background:#fff;border-left:1px solid #dce5ea;overflow:auto}aside h2{font-size:15px;margin:0 0 14px}.card{border:1px solid #dce5ea;border-radius:10px;padding:13px;margin-bottom:13px;background:#fbfdfe}.fraction{font-size:29px;font-weight:700;color:#244f69;margin-bottom:9px;display:flex;align-items:center;min-height:58px}.stacked-fraction{display:inline-grid;grid-template-rows:auto auto;text-align:center;line-height:1;font-variant-numeric:tabular-nums;vertical-align:middle}.stacked-fraction .numerator{padding:0 .16em .10em;border-bottom:.07em solid currentColor}.stacked-fraction .denominator{padding:.10em .16em 0}.kv{display:grid;grid-template-columns:88px 1fr;gap:7px;font-size:12px}.kv span:nth-child(odd){color:var(--muted)}.help{font-size:12px;line-height:1.65;color:var(--muted)}.badge{display:inline-block;padding:3px 7px;border-radius:999px;font-size:11px;font-weight:700;margin:9px 5px 0 0}.axis-title,.branch-title{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;font-size:12px}.axis-row{display:grid;grid-template-columns:42px 1fr 48px;align-items:center;gap:8px;margin:9px 0;font-size:12px;color:var(--muted)}.axis-row input{width:100%;accent-color:#346b8d}.axis-row output{text-align:right;color:var(--ink);font-variant-numeric:tabular-nums}.axis-reset,.branch-action{padding:5px 8px;font-size:11px}.branch-formula{font-size:12px;color:var(--muted);margin:-3px 0 10px}.branch-row{display:grid;grid-template-columns:64px repeat(3,minmax(0,1fr)) 35px;gap:5px;align-items:end;margin:8px 0}.branch-toggle{display:flex;align-items:center;gap:4px;margin:0 0 5px;font-size:11px;font-weight:700;white-space:nowrap}.branch-enabled{width:15px;height:15px;margin:0;cursor:pointer}.branch-coef{display:grid;grid-template-rows:auto 25px;gap:2px;min-width:0;font-size:10px;color:var(--muted);text-align:center}.branch-coef input{width:100%;min-width:0;padding:3px 2px;border:1px solid #c7d3da;border-radius:5px;text-align:center;font-size:12px;color:var(--ink)}.branch-count{text-align:right;font-size:11px;color:var(--muted);font-variant-numeric:tabular-nums}.branch-buttons{display:flex;gap:6px;justify-content:flex-end;margin-top:10px}
+    .branch-row{display:block;margin:0;padding:8px 0}.branch-row+.branch-row{border-top:1px solid #e3eaee}.branch-row-head{display:grid;grid-template-columns:64px minmax(0,1fr) 42px;gap:6px;align-items:center}.branch-toggle{margin:0}.branch-expression{display:flex;justify-content:center;align-items:center;min-height:34px;font-size:13px;font-weight:700;color:var(--ink)}.branch-expression .stacked-fraction{line-height:.95}.branch-coefs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-top:6px}.branch-line-options{display:flex;align-items:center;justify-content:flex-end;gap:9px;margin-top:6px}.branch-line-toggle{display:flex;align-items:center;gap:3px;font-size:11px;color:inherit;cursor:pointer;white-space:nowrap}.branch-line-toggle input{width:14px;height:14px;margin:0;cursor:pointer}.branch-count{text-align:right}.badge .stacked-fraction{margin-left:5px;font-size:11px}.badge .numerator,.badge .denominator{white-space:nowrap}
+    #tooltip{position:fixed;pointer-events:none;background:rgba(20,38,51,.94);color:#fff;padding:7px 9px;border-radius:6px;font-size:12px;display:none;z-index:5;box-shadow:0 4px 14px #0003}
+    @media(max-width:1350px){.title{min-width:260px}.title p,.status{display:none}.controls{overflow-x:auto;padding-bottom:3px}.value-control{flex:0 0 auto}}
+    @media(max-width:820px){header{height:112px;flex-wrap:wrap}.title{min-width:100%}.status{display:none}main{height:calc(100% - 112px);grid-template-columns:1fr}aside{position:absolute;right:8px;top:122px;width:245px;max-height:44vh;border:1px solid #dce5ea;border-radius:10px;box-shadow:0 6px 24px #2442}}
+  </style>
+</head>
+<body>
+  <header>
+    <div class="title"><h1>Farey tree · recursive depth 11</h1><p>端点 0/1、1/1 为 depth 0；每轮在相邻分数间插入 mediant</p></div>
+    <div class="controls">
+      <input id="search" value="11/21" aria-label="搜索分数" placeholder="例如 11/21" />
+      <button id="find" class="primary">查找并放大</button><button id="reset">全图</button><button id="labels">标签：自动</button>
+      <label class="value-control" title="留空时，节点和 depth 标签字号会随缩放自动变化"><span>字号</span><input id="fontSize" type="number" min="8" max="48" step="1" placeholder="自动" aria-label="节点和 depth 标签字号；留空为自动" /></label><button id="fontAuto" class="compact" title="恢复随缩放自动调节字号">自动</button>
+      <label class="value-control" title="留空时，父子连接线会随缩放自动调整粗细"><span>线宽</span><input id="lineWidth" type="number" min="0.2" max="8" step="0.1" placeholder="自动" aria-label="父子连接线宽度；留空为自动" /></label><button id="lineAuto" class="compact" title="恢复随缩放自动调节连接线粗细">自动</button>
+    </div>
+    <div class="status"><span id="fontStatus">字号：自动</span> · <span id="lineStatus">线宽：自动</span></div>
+  </header>
+  <main>
+    <div id="viewport"><canvas id="tree"></canvas></div>
+    <aside>
+      <h2>节点信息</h2>
+      <div class="card" id="details"><div class="fraction"><span class="stacked-fraction"><span class="numerator">11</span><span class="denominator">21</span></span></div><div class="kv"></div><div class="badge">局部分支 n/(2n−1)</div></div>
+      <div class="card">
+        <div class="branch-title"><strong>六组自定义局部分支</strong></div>
+        <div class="branch-formula">形式为 (a·n+b)/(c·n+d)，n=0,1,2,…；只接受与既约节点分子、分母完全一致的严格匹配</div>
+        <div class="branch-row" data-branch="0">
+          <div class="branch-row-head"><label class="branch-toggle" style="color:#d1495b"><input class="branch-enabled" type="checkbox" checked aria-label="显示红色分支" style="accent-color:#d1495b" /><span>红色</span></label><span class="branch-expression" id="branchExpression0"></span><span class="branch-count" id="branchCount0">0点</span></div>
+          <div class="branch-coefs"><label class="branch-coef">a<input class="branch-a" type="number" step="1" value="1" aria-label="红色分支系数 a" /></label><label class="branch-coef">b<input class="branch-b" type="number" step="1" value="0" aria-label="红色分支系数 b" /></label><label class="branch-coef">c<input class="branch-c" type="number" step="1" value="2" aria-label="红色分支系数 c" /></label><label class="branch-coef">d<input class="branch-d" type="number" step="1" value="-1" aria-label="红色分支系数 d" /></label></div><div class="branch-line-options" style="color:#d1495b"><label class="branch-line-toggle"><input class="branch-adjacent-enabled" type="checkbox" aria-label="显示红色分支相邻节点连线" style="accent-color:#d1495b" /><span>相邻连线</span></label><label class="branch-line-toggle"><input class="branch-parent-enabled" type="checkbox" aria-label="显示红色分支父节点连线" style="accent-color:#d1495b" /><span>父节点连线</span></label></div>
+        </div>
+        <div class="branch-row" data-branch="1">
+          <div class="branch-row-head"><label class="branch-toggle" style="color:#26a7e0"><input class="branch-enabled" type="checkbox" checked aria-label="显示天蓝色分支" style="accent-color:#26a7e0" /><span>天蓝色</span></label><span class="branch-expression" id="branchExpression1"></span><span class="branch-count" id="branchCount1">0点</span></div>
+          <div class="branch-coefs"><label class="branch-coef">a<input class="branch-a" type="number" step="1" value="1" aria-label="天蓝色分支系数 a" /></label><label class="branch-coef">b<input class="branch-b" type="number" step="1" value="0" aria-label="天蓝色分支系数 b" /></label><label class="branch-coef">c<input class="branch-c" type="number" step="1" value="2" aria-label="天蓝色分支系数 c" /></label><label class="branch-coef">d<input class="branch-d" type="number" step="1" value="1" aria-label="天蓝色分支系数 d" /></label></div><div class="branch-line-options" style="color:#26a7e0"><label class="branch-line-toggle"><input class="branch-adjacent-enabled" type="checkbox" aria-label="显示天蓝色分支相邻节点连线" style="accent-color:#26a7e0" /><span>相邻连线</span></label><label class="branch-line-toggle"><input class="branch-parent-enabled" type="checkbox" aria-label="显示天蓝色分支父节点连线" style="accent-color:#26a7e0" /><span>父节点连线</span></label></div>
+        </div>
+        <div class="branch-row" data-branch="2">
+          <div class="branch-row-head"><label class="branch-toggle" style="color:#7b2cbf"><input class="branch-enabled" type="checkbox" checked aria-label="显示紫色分支" style="accent-color:#7b2cbf" /><span>紫色</span></label><span class="branch-expression" id="branchExpression2"></span><span class="branch-count" id="branchCount2">0点</span></div>
+          <div class="branch-coefs"><label class="branch-coef">a<input class="branch-a" type="number" step="1" value="1" aria-label="紫色分支系数 a" /></label><label class="branch-coef">b<input class="branch-b" type="number" step="1" value="0" aria-label="紫色分支系数 b" /></label><label class="branch-coef">c<input class="branch-c" type="number" step="1" value="3" aria-label="紫色分支系数 c" /></label><label class="branch-coef">d<input class="branch-d" type="number" step="1" value="-2" aria-label="紫色分支系数 d" /></label></div><div class="branch-line-options" style="color:#7b2cbf"><label class="branch-line-toggle"><input class="branch-adjacent-enabled" type="checkbox" aria-label="显示紫色分支相邻节点连线" style="accent-color:#7b2cbf" /><span>相邻连线</span></label><label class="branch-line-toggle"><input class="branch-parent-enabled" type="checkbox" aria-label="显示紫色分支父节点连线" style="accent-color:#7b2cbf" /><span>父节点连线</span></label></div>
+        </div>
+        <div class="branch-row" data-branch="3">
+          <div class="branch-row-head"><label class="branch-toggle" style="color:#e07a1f"><input class="branch-enabled" type="checkbox" checked aria-label="显示橙色分支" style="accent-color:#e07a1f" /><span>橙色</span></label><span class="branch-expression" id="branchExpression3"></span><span class="branch-count" id="branchCount3">0点</span></div>
+          <div class="branch-coefs"><label class="branch-coef">a<input class="branch-a" type="number" step="1" value="1" aria-label="橙色分支系数 a" /></label><label class="branch-coef">b<input class="branch-b" type="number" step="1" value="0" aria-label="橙色分支系数 b" /></label><label class="branch-coef">c<input class="branch-c" type="number" step="1" value="3" aria-label="橙色分支系数 c" /></label><label class="branch-coef">d<input class="branch-d" type="number" step="1" value="2" aria-label="橙色分支系数 d" /></label></div><div class="branch-line-options" style="color:#e07a1f"><label class="branch-line-toggle"><input class="branch-adjacent-enabled" type="checkbox" aria-label="显示橙色分支相邻节点连线" style="accent-color:#e07a1f" /><span>相邻连线</span></label><label class="branch-line-toggle"><input class="branch-parent-enabled" type="checkbox" aria-label="显示橙色分支父节点连线" style="accent-color:#e07a1f" /><span>父节点连线</span></label></div>
+        </div>
+        <div class="branch-row" data-branch="4">
+          <div class="branch-row-head"><label class="branch-toggle" style="color:#2a9d8f"><input class="branch-enabled" type="checkbox" checked aria-label="显示绿色分支" style="accent-color:#2a9d8f" /><span>绿色</span></label><span class="branch-expression" id="branchExpression4"></span><span class="branch-count" id="branchCount4">0点</span></div>
+          <div class="branch-coefs"><label class="branch-coef">a<input class="branch-a" type="number" step="1" value="1" aria-label="绿色分支系数 a" /></label><label class="branch-coef">b<input class="branch-b" type="number" step="1" value="0" aria-label="绿色分支系数 b" /></label><label class="branch-coef">c<input class="branch-c" type="number" step="1" value="4" aria-label="绿色分支系数 c" /></label><label class="branch-coef">d<input class="branch-d" type="number" step="1" value="-3" aria-label="绿色分支系数 d" /></label></div><div class="branch-line-options" style="color:#2a9d8f"><label class="branch-line-toggle"><input class="branch-adjacent-enabled" type="checkbox" aria-label="显示绿色分支相邻节点连线" style="accent-color:#2a9d8f" /><span>相邻连线</span></label><label class="branch-line-toggle"><input class="branch-parent-enabled" type="checkbox" aria-label="显示绿色分支父节点连线" style="accent-color:#2a9d8f" /><span>父节点连线</span></label></div>
+        </div>
+        <div class="branch-row" data-branch="5">
+          <div class="branch-row-head"><label class="branch-toggle" style="color:#9c6644"><input class="branch-enabled" type="checkbox" checked aria-label="显示棕色分支" style="accent-color:#9c6644" /><span>棕色</span></label><span class="branch-expression" id="branchExpression5"></span><span class="branch-count" id="branchCount5">0点</span></div>
+          <div class="branch-coefs"><label class="branch-coef">a<input class="branch-a" type="number" step="1" value="1" aria-label="棕色分支系数 a" /></label><label class="branch-coef">b<input class="branch-b" type="number" step="1" value="0" aria-label="棕色分支系数 b" /></label><label class="branch-coef">c<input class="branch-c" type="number" step="1" value="4" aria-label="棕色分支系数 c" /></label><label class="branch-coef">d<input class="branch-d" type="number" step="1" value="3" aria-label="棕色分支系数 d" /></label></div><div class="branch-line-options" style="color:#9c6644"><label class="branch-line-toggle"><input class="branch-adjacent-enabled" type="checkbox" aria-label="显示棕色分支相邻节点连线" style="accent-color:#9c6644" /><span>相邻连线</span></label><label class="branch-line-toggle"><input class="branch-parent-enabled" type="checkbox" aria-label="显示棕色分支父节点连线" style="accent-color:#9c6644" /><span>父节点连线</span></label></div>
+        </div>
+        <div class="branch-buttons"><button id="clearBranches" class="branch-action">全部隐藏</button><button id="applyBranches" class="branch-action primary">应用六组</button></div>
+      </div>
+      <div class="card"><div class="axis-title"><strong>方向缩放比例</strong><button id="axisReset" class="axis-reset">复位</button></div><label class="axis-row"><span>X 方向</span><input id="xRatio" type="range" min="25" max="400" step="5" value="100" aria-label="X 方向放大比例" /><output id="xRatioValue">1.00×</output></label><label class="axis-row"><span>Y 方向</span><input id="yRatio" type="range" min="25" max="400" step="5" value="100" aria-label="Y 方向放大比例" /><output id="yRatioValue">1.00×</output></label></div>
+      <div class="card help"><strong>操作</strong><br>滚轮：以鼠标位置为中心缩放；纵向采用压缩比例，便于同时看到父节点<br>X/Y 滑动条：分别拉伸或压缩横向与纵向，调整时保持画面中心不变<br>拖拽：平移画布<br>单击：锁定节点信息<br>双击：放大到节点及其父节点<br>搜索：输入既约分数 a/b<br>自定义分支：六组均可输入整数 a、b、c、d；点击“应用六组”更新匹配，复选框独立控制显示<br>相邻连线：仅当同组的两个匹配点由原 Farey tree 的一条边直接连接时，才使用该组颜色连线<br>父节点连线：匹配点到两个生成父节点的连线使用该组颜色，父节点不必属于该分式<br>严格归属：节点 p/q 只有在 p=an+b、q=cn+d 对同一非负整数 n 同时成立时才归入该分支，不进行约分后匹配<br>字号：留空时随缩放自动调整；输入 8–48 可同时固定节点和 depth 标签字号<br>线宽：留空时随缩放自动调整；输入 0.2–8 可固定父子连接线粗细</div>
+      <div class="card help"><strong>层级约定</strong><br>depth 11 新增 1,024 个节点；连同端点和此前各层共 2,049 个节点。这里的 depth 与标准 Farey sequence order 并不是同一个定义。</div>
+    </aside>
+  </main>
+  <div id="tooltip"></div>
+<script>
+const MAX=11, nodes=[], byKey=new Map(), edges=[];
+const gcd=(a,b)=>{while(b)[a,b]=[b,a%b];return Math.abs(a)};
+const key=(a,b)=>`${a}/${b}`;
+const fractionHTML=(a,b)=>`<span class="stacked-fraction"><span class="numerator">${a}</span><span class="denominator">${b}</span></span>`;
+function linearExpression(coefficient,constant){
+  let expression='';
+  if(coefficient===1)expression='n';
+  else if(coefficient===-1)expression='−n';
+  else if(coefficient!==0)expression=`${coefficient}n`;
+  if(constant!==0){
+    const magnitude=Math.abs(constant);
+    expression+=expression?(constant>0?`+${magnitude}`:`−${magnitude}`):(constant>0?String(magnitude):`−${magnitude}`);
+  }
+  return expression||'0';
+}
+const branchExpressionHTML=def=>fractionHTML(linearExpression(def.a,def.b),linearExpression(def.c,def.d));
+function add(a,b,d,left=null,right=null){const n={a,b,d,x:a/b,left,right,branch:b===2*a-1};nodes.push(n);byKey.set(key(a,b),n);return n}
+const L=add(0,1,0), R=add(1,1,0);let intervals=[[L,R]];
+for(let d=1;d<=MAX;d++){const next=[];for(const [l,r] of intervals){const m=add(l.a+r.a,l.b+r.b,d,l,r);edges.push([l,m],[r,m]);next.push([l,m],[m,r])}intervals=next}
+const viewport=document.querySelector('#viewport'), canvas=document.querySelector('#tree'), ctx=canvas.getContext('2d'), tip=document.querySelector('#tooltip');
+const fontSizeInput=document.querySelector('#fontSize'), fontStatus=document.querySelector('#fontStatus');
+const lineWidthInput=document.querySelector('#lineWidth'), lineStatus=document.querySelector('#lineStatus');
+const xRatioInput=document.querySelector('#xRatio'),yRatioInput=document.querySelector('#yRatio'),xRatioValue=document.querySelector('#xRatioValue'),yRatioValue=document.querySelector('#yRatioValue');
+const branchRows=[...document.querySelectorAll('.branch-row')];
+const branchDefs=[
+  {name:'红色分支',color:'#d1495b',background:'#f9e7ea',a:1,b:0,c:2,d:-1,enabled:true,showAdjacent:false,showParents:false,valid:true},
+  {name:'天蓝色分支',color:'#26a7e0',background:'#e5f6fd',a:1,b:0,c:2,d:1,enabled:true,showAdjacent:false,showParents:false,valid:true},
+  {name:'紫色分支',color:'#7b2cbf',background:'#f0e4fa',a:1,b:0,c:3,d:-2,enabled:true,showAdjacent:false,showParents:false,valid:true},
+  {name:'橙色分支',color:'#e07a1f',background:'#fff0df',a:1,b:0,c:3,d:2,enabled:true,showAdjacent:false,showParents:false,valid:true},
+  {name:'绿色分支',color:'#2a9d8f',background:'#e2f5f1',a:1,b:0,c:4,d:-3,enabled:true,showAdjacent:false,showParents:false,valid:true},
+  {name:'棕色分支',color:'#9c6644',background:'#f3e9e2',a:1,b:0,c:4,d:3,enabled:true,showAdjacent:false,showParents:false,valid:true}
+];
+let branchMatches=branchDefs.map(()=>new Map());
+let W=0,H=0,dpr=1,scale=1,xRatio=1,yRatio=1,tx=0,ty=0,drag=false,lastX=0,lastY=0,moved=false,selected=byKey.get('11/21'),labelMode=0,manualFontSize=null,manualLineWidth=null;
+const margin={l:52,r:30,t:35,b:38};
+function world(n){return {x:margin.l+n.x*(W-margin.l-margin.r),y:margin.t+n.d*((H-margin.t-margin.b)/MAX)}}
+// Deep trees become unreadable under isotropic zoom because consecutive depths
+// move too far apart.  Keep full horizontal magnification, but let vertical
+// magnification grow slowly and cap it.  This preserves parent-child context.
+function yScale(s=scale){return Math.min(3.4,1+Math.log2(Math.max(1,s))*.58)}
+function xScale(){return scale*xRatio}
+function effectiveYScale(){return yScale()*yRatio}
+// With no manual value, labels grow smoothly with horizontal zoom.  The
+// logarithmic response avoids huge text at high magnification while keeping
+// fractions readable as nearby nodes separate.
+function autoFontSize(s=scale){return Math.min(28,Math.max(10,10+3*Math.log2(Math.max(1,s))))}
+function labelFontSize(){return manualFontSize??autoFontSize()}
+function updateFontStatus(){const px=labelFontSize();fontStatus.textContent=manualFontSize===null?`字号：自动 ${px.toFixed(1)} px`:`字号：固定 ${px.toFixed(0)} px`}
+function autoLineWidth(s=scale){return Math.min(3,Math.max(.45,.55+.3*Math.log2(Math.max(1,s))))}
+function connectionLineWidth(){return manualLineWidth??autoLineWidth()}
+function branchLineWidth(){return Math.max(1.4,connectionLineWidth()*2)}
+function updateLineStatus(){const px=connectionLineWidth();lineStatus.textContent=manualLineWidth===null?`线宽：自动 ${px.toFixed(2)} px`:`线宽：固定 ${px.toFixed(1)} px`}
+function nodeBranchStyle(n){const k=key(n.a,n.b);for(let i=0;i<branchDefs.length;i++)if(branchDefs[i].enabled&&branchMatches[i].has(k))return branchDefs[i];return null}
+function branchBadges(n){
+  const k=key(n.a,n.b);
+  return branchDefs.map((def,i)=>{
+    const match=branchMatches[i].get(k);
+    return def.enabled&&match?`<span class="badge" style="color:${def.color};background:${def.background}">${def.name} ${branchExpressionHTML(def)} · n=${match.n}</span>`:'';
+  }).join('');
+}
+function drawFractionLabel(n,p,style){
+  const size=labelFontSize(), numerator=String(n.a), denominator=String(n.b), weight=n===selected?'bold ':'';
+  ctx.font=`${weight}${size}px Arial`;ctx.textAlign='center';ctx.textBaseline='alphabetic';
+  const width=Math.max(ctx.measureText(numerator).width,ctx.measureText(denominator).width)+6;
+  const centerX=p.x+7+width/2,barY=p.y-4;
+  ctx.fillStyle=style?.color??'#193247';ctx.fillText(numerator,centerX,barY-3);ctx.fillText(denominator,centerX,barY+size+2);
+  ctx.strokeStyle=ctx.fillStyle;ctx.lineWidth=Math.max(1,size/14);ctx.beginPath();ctx.moveTo(centerX-width/2,barY);ctx.lineTo(centerX+width/2,barY);ctx.stroke();
+  ctx.textAlign='start';ctx.textBaseline='alphabetic';
+}
+function screen(p){return{x:p.x*xScale()+tx,y:p.y*effectiveYScale()+ty}}
+function resize(){const r=viewport.getBoundingClientRect();W=r.width;H=r.height;dpr=devicePixelRatio||1;canvas.width=W*dpr;canvas.height=H*dpr;ctx.setTransform(dpr,0,0,dpr,0,0);draw()}
+function visible(p,pad=20){return p.x>-pad&&p.x<W+pad&&p.y>-pad&&p.y<H+pad}
+function draw(){ctx.clearRect(0,0,W,H);ctx.save();ctx.lineCap='round';updateFontStatus();updateLineStatus();
+  for(let d=0;d<=MAX;d++){const y=screen(world({x:0,d})).y;if(y>-20&&y<H+20){ctx.strokeStyle='#e0e8ec';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(W,y);ctx.stroke();ctx.fillStyle='#60717e';ctx.font=`${labelFontSize()}px Arial`;ctx.fillText(`depth ${d}`,7,y-4)}}
+  ctx.strokeStyle='rgba(112,137,151,.24)';ctx.lineWidth=connectionLineWidth();ctx.beginPath();for(const [a,b] of edges){const p=screen(world(a)),q=screen(world(b));if(visible(p)||visible(q)){ctx.moveTo(p.x,p.y);ctx.lineTo(q.x,q.y)}}ctx.stroke();
+  branchDefs.forEach((def,i)=>{
+    if(!def.enabled||(!def.showAdjacent&&!def.showParents))return;
+    const matches=branchMatches[i];ctx.strokeStyle=def.color;ctx.lineWidth=branchLineWidth();ctx.beginPath();
+    if(def.showAdjacent){for(const [a,b] of edges){if(!matches.has(key(a.a,a.b))||!matches.has(key(b.a,b.b)))continue;const p=screen(world(a)),q=screen(world(b));if(visible(p)||visible(q)){ctx.moveTo(p.x,p.y);ctx.lineTo(q.x,q.y)}}}
+    if(def.showParents){for(const {node} of matches.values()){if(!node.left)continue;const child=screen(world(node));for(const parent of [node.left,node.right]){const origin=screen(world(parent));if(visible(child)||visible(origin)){ctx.moveTo(origin.x,origin.y);ctx.lineTo(child.x,child.y)}}}}
+    ctx.stroke();
+  });
+  for(const n of nodes){const p=screen(world(n));if(!visible(p))continue;const style=nodeBranchStyle(n),rad=n===selected?6:(style?4:Math.max(1.2,Math.min(3.2,scale*.8)));ctx.beginPath();ctx.arc(p.x,p.y,rad,0,Math.PI*2);ctx.fillStyle=n===selected?'#ffbf3f':(style?style.color:n.d===MAX?'#9dbfd2':'#346b8d');ctx.fill();if(n===selected){ctx.strokeStyle='#9a5d00';ctx.lineWidth=1.5;ctx.stroke()}
+    const auto=(scale>5)||(n.d<=3&&scale>.75)||style||n===selected;if(labelMode===2||(labelMode!==1&&auto))drawFractionLabel(n,p,style)}ctx.restore()}
+function hit(x,y){let best=null,bd=12;for(const n of nodes){const p=screen(world(n));const d=Math.hypot(p.x-x,p.y-y);if(d<bd){bd=d;best=n}}return best}
+function show(n){selected=n;const parent=n.left?`${key(n.left.a,n.left.b)} 和 ${key(n.right.a,n.right.b)}`:'端点';document.querySelector('#details').innerHTML=`<div class="fraction">${fractionHTML(n.a,n.b)}</div><div class="kv"><span>数值</span><b>${n.x.toFixed(8)}</b><span>递归深度</span><b>${n.d}</b><span>生成父节点</span><b>${parent}</b><span>标准序列阶</span><b>F<sub>${n.b}</sub></b><span>既约检查</span><b>gcd(${n.a}, ${n.b}) = ${gcd(n.a,n.b)}</b></div>${branchBadges(n)}`;draw()}
+function focus(n,z=12){
+  scale=z;
+  const p=world(n), sx=xScale(),sy=effectiveYScale();
+  tx=W/2-p.x*sx;
+  // Put the selected node below center so its two generating parents remain visible.
+  ty=H*.62-p.y*sy;
+  show(n)
+}
+viewport.addEventListener('wheel',e=>{
+  e.preventDefault();
+  const r=viewport.getBoundingClientRect(),mx=e.clientX-r.left,my=e.clientY-r.top;
+  const oldX=xScale(),oldY=effectiveYScale();
+  scale=Math.max(.45,Math.min(80,scale*Math.exp(-e.deltaY*.0013)));
+  const newX=xScale(),newY=effectiveYScale();
+  tx=mx-(mx-tx)*newX/oldX;
+  ty=my-(my-ty)*newY/oldY;
+  draw()
+},{passive:false});
+viewport.addEventListener('pointerdown',e=>{drag=true;moved=false;lastX=e.clientX;lastY=e.clientY;viewport.classList.add('dragging');viewport.setPointerCapture(e.pointerId)});
+viewport.addEventListener('pointermove',e=>{const r=viewport.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;if(drag){const dx=e.clientX-lastX,dy=e.clientY-lastY;if(Math.abs(dx)+Math.abs(dy)>2)moved=true;tx+=dx;ty+=dy;lastX=e.clientX;lastY=e.clientY;draw()}else{const n=hit(x,y);if(n){tip.style.display='block';tip.style.left=`${e.clientX+13}px`;tip.style.top=`${e.clientY+13}px`;tip.textContent=`${key(n.a,n.b)} · depth ${n.d}`}else tip.style.display='none'}});
+viewport.addEventListener('pointerup',e=>{drag=false;viewport.classList.remove('dragging');if(!moved){const r=viewport.getBoundingClientRect(),n=hit(e.clientX-r.left,e.clientY-r.top);if(n)show(n)}});
+viewport.addEventListener('dblclick',e=>{const r=viewport.getBoundingClientRect(),n=hit(e.clientX-r.left,e.clientY-r.top);if(n)focus(n,Math.max(12,scale*1.8))});
+document.querySelector('#find').onclick=()=>{const raw=document.querySelector('#search').value.trim();const m=raw.match(/^(\d+)\s*\/\s*(\d+)$/);if(!m)return alert('请输入 a/b，例如 11/21');let a=+m[1],b=+m[2],g=gcd(a,b);a/=g;b/=g;const n=byKey.get(key(a,b));if(!n)return alert(`该分数未在 depth ${MAX} 内出现（其 Stern–Brocot 深度可能更大）`);focus(n)};
+document.querySelector('#search').addEventListener('keydown',e=>{if(e.key==='Enter')document.querySelector('#find').click()});
+function updateBranchCounts(){branchDefs.forEach((def,i)=>{const count=branchMatches[i].size;document.querySelector(`#branchCount${i}`).textContent=!def.valid?'错误':def.enabled?`${count}点`:`${count}点·隐`})}
+function readBranchCoefficients(row){
+  const read=selector=>{const raw=row.querySelector(selector).value.trim();return raw===''?NaN:Number(raw)};
+  return {a:read('.branch-a'),b:read('.branch-b'),c:read('.branch-c'),d:read('.branch-d')};
+}
+function validBranchCoefficients(def){return ['a','b','c','d'].every(name=>Number.isSafeInteger(def[name]))&&!(def.c===0&&def.d===0)}
+function updateBranchExpressions(){
+  branchRows.forEach((row,i)=>{
+    const preview=readBranchCoefficients(row),target=document.querySelector(`#branchExpression${i}`);
+    if(validBranchCoefficients(preview)){target.innerHTML=branchExpressionHTML(preview);target.style.color=branchDefs[i].color}
+    else{target.textContent='请输入整数';target.style.color='#b42318'}
+  });
+}
+function exactBranchParameter(node,def){
+  let n;
+  if(def.a!==0){
+    const delta=node.a-def.b;
+    if(delta%def.a!==0)return null;
+    n=delta/def.a;
+  }else if(def.c!==0){
+    const delta=node.b-def.d;
+    if(delta%def.c!==0)return null;
+    n=delta/def.c;
+  }else return node.a===def.b&&node.b===def.d?0:null;
+  if(!Number.isSafeInteger(n)||n<0)return null;
+  const numerator=def.a*n+def.b,denominator=def.c*n+def.d;
+  if(!Number.isSafeInteger(numerator)||!Number.isSafeInteger(denominator)||numerator!==node.a||denominator!==node.b)return null;
+  return n;
+}
+function rebuildBranches(){
+  branchMatches=branchDefs.map(()=>new Map());
+  branchRows.forEach((row,i)=>{
+    const def=branchDefs[i],values=readBranchCoefficients(row);
+    def.enabled=row.querySelector('.branch-enabled').checked;
+    def.showAdjacent=row.querySelector('.branch-adjacent-enabled').checked;
+    def.showParents=row.querySelector('.branch-parent-enabled').checked;
+    def.valid=validBranchCoefficients(values);
+    if(!def.valid)return;
+    Object.assign(def,values);
+    const matches=branchMatches[i];
+    for(const node of nodes){
+      const n=exactBranchParameter(node,def);
+      if(n!==null)matches.set(key(node.a,node.b),{node,n});
+    }
+  });
+  updateBranchExpressions();
+  updateBranchCounts();
+}
+branchRows.forEach((row,i)=>{
+  row.querySelector('.branch-enabled').addEventListener('change',e=>{branchDefs[i].enabled=e.target.checked;updateBranchCounts();show(selected)});
+  row.querySelector('.branch-adjacent-enabled').addEventListener('change',e=>{branchDefs[i].showAdjacent=e.target.checked;draw()});
+  row.querySelector('.branch-parent-enabled').addEventListener('change',e=>{branchDefs[i].showParents=e.target.checked;draw()});
+  row.querySelectorAll('.branch-coef input').forEach(input=>{
+    input.addEventListener('input',()=>{updateBranchExpressions();document.querySelector(`#branchCount${i}`).textContent='待应用'});
+    input.addEventListener('keydown',e=>{if(e.key==='Enter')document.querySelector('#applyBranches').click()});
+  });
+});
+document.querySelector('#applyBranches').onclick=()=>{rebuildBranches();show(selected)};
+document.querySelector('#clearBranches').onclick=()=>{branchRows.forEach((row,i)=>{row.querySelector('.branch-enabled').checked=false;branchDefs[i].enabled=false});updateBranchCounts();show(selected)};
+function syncAxisControls(){xRatioInput.value=String(Math.round(xRatio*100));yRatioInput.value=String(Math.round(yRatio*100));xRatioValue.textContent=`${xRatio.toFixed(2)}×`;yRatioValue.textContent=`${yRatio.toFixed(2)}×`}
+function setAxisRatio(axis,value){
+  const next=Math.min(4,Math.max(.25,value));
+  if(axis==='x'){const old=xRatio;xRatio=next;tx=W/2-(W/2-tx)*(xRatio/old)}
+  else{const old=yRatio;yRatio=next;ty=H/2-(H/2-ty)*(yRatio/old)}
+  syncAxisControls();draw()
+}
+xRatioInput.addEventListener('input',()=>setAxisRatio('x',Number(xRatioInput.value)/100));
+yRatioInput.addEventListener('input',()=>setAxisRatio('y',Number(yRatioInput.value)/100));
+document.querySelector('#axisReset').onclick=()=>{setAxisRatio('x',1);setAxisRatio('y',1)};
+document.querySelector('#reset').onclick=()=>{scale=1;xRatio=yRatio=1;tx=ty=0;syncAxisControls();draw()};
+document.querySelector('#labels').onclick=e=>{labelMode=(labelMode+1)%3;e.target.textContent=['标签：自动','标签：隐藏','标签：全部'][labelMode];draw()};
+fontSizeInput.addEventListener('input',()=>{const raw=fontSizeInput.value.trim();if(raw===''){manualFontSize=null}else{const value=Number(raw);manualFontSize=Number.isFinite(value)?Math.min(48,Math.max(8,value)):null}draw()});
+fontSizeInput.addEventListener('change',()=>{if(manualFontSize!==null)fontSizeInput.value=String(Math.round(manualFontSize))});
+document.querySelector('#fontAuto').onclick=()=>{fontSizeInput.value='';manualFontSize=null;draw();fontSizeInput.focus()};
+lineWidthInput.addEventListener('input',()=>{const raw=lineWidthInput.value.trim();if(raw===''){manualLineWidth=null}else{const value=Number(raw);manualLineWidth=Number.isFinite(value)?Math.min(8,Math.max(.2,value)):null}draw()});
+lineWidthInput.addEventListener('change',()=>{if(manualLineWidth!==null)lineWidthInput.value=manualLineWidth.toFixed(1)});
+document.querySelector('#lineAuto').onclick=()=>{lineWidthInput.value='';manualLineWidth=null;draw();lineWidthInput.focus()};
+window.addEventListener('resize',resize);syncAxisControls();rebuildBranches();resize();show(selected);
+</script>
+</body></html>
